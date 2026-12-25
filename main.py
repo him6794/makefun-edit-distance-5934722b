@@ -12,7 +12,7 @@ import sys
 # Common prefixes/suffixes are trimmed first; a substring pair answers
 # immediately (distance = length difference).
 
-BATCH = 4
+BATCH = 6
 
 
 def _packed_distances(pairs):
