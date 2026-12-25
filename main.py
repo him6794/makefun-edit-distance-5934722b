@@ -56,10 +56,12 @@ def _packed_distances(pairs):
         topbit[s * F + len(pairs[idx][0]) - 1] = s
 
     scores = [len(pairs[idx][0]) for idx in order]
+    toppos = [s * F + len(pairs[idx][0]) - 1 for s, idx in enumerate(order)]
     Pv = init_pv
     Mv = init_mv
     max_text = len(pairs[order[0]][1]) if order else 0
     texts = [pairs[idx][1] for idx in order]
+    codes = [[c - 97 for c in t] for t in texts]
     finished_at = [len(t) for t in texts]
     finish_map = {}
     for s, flen in enumerate(finished_at):
@@ -68,23 +70,16 @@ def _packed_distances(pairs):
     for step in range(max_text):
         Eq = 0
         for s in active:
-            Eq |= eq_masks[s][texts[s][step] - 97]
+            Eq |= eq_masks[s][codes[s][step]]
         Xv = Eq | Mv
         Xh = ((((Eq & Pv) + Pv) ^ Pv) | Eq) & pmask
         Ph = (Mv | ~(Xh | Pv)) & pmask
         Mh = Pv & Xh
         # Score update from top bits of each alive field.
-        tops = _top_mask(topbit, finished_at, step)
-        ph_tops = Ph & tops
-        while ph_tops:
-            lsb = ph_tops & -ph_tops
-            scores[topbit[lsb.bit_length() - 1]] += 1
-            ph_tops ^= lsb
-        mh_tops = Mh & tops
-        while mh_tops:
-            lsb = mh_tops & -mh_tops
-            scores[topbit[lsb.bit_length() - 1]] -= 1
-            mh_tops ^= lsb
+        for s in active:
+            tb = 1 << toppos[s]
+            if Ph & tb: scores[s] += 1
+            if Mh & tb: scores[s] -= 1
         Ph = ((Ph << 1) & pmask) | bit0
         Mh = (Mh << 1) & pmask
         Pv = (Mh | ~(Xv | Ph)) & pmask
@@ -244,6 +239,8 @@ def _solve_bytes(data):
                 answers[pos] = _single_distance(x, y)
         small = [(pos, pair) for pos, pair in zip(pending_pos, pending)
                  if len(pair[0]) <= PACK_MAX_W]
+        small.sort(key=lambda sp: -len(sp[1][0]))
+        small.sort(key=lambda sp: -len(sp[1][1]))
         for start in range(0, len(small), BATCH):
             chunk = small[start:start + BATCH]
             for (pos, _pair), d in zip(chunk, _packed_distances([p for _pos, p in chunk])):
