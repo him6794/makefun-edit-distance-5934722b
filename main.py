@@ -67,11 +67,17 @@ def _packed_distances(pairs):
     finish_map = {}
     for s, flen in enumerate(finished_at):
         finish_map.setdefault(flen, []).append(s)
+    # Precompute the combined Eq mask for every step once (all slots;
+    # frozen fields are a fixed point, so stale Eq bits are harmless).
+    eq_steps = [0] * max_text
+    for s in range(k):
+        masks_s = eq_masks[s]
+        codes_s = codes[s]
+        for step in range(len(codes_s)):
+            eq_steps[step] |= masks_s[codes_s[step]]
     active = list(range(k))
     for step in range(max_text):
-        Eq = 0
-        for s in active:
-            Eq |= eq_masks[s][codes[s][step]]
+        Eq = eq_steps[step]
         Xv = Eq | Mv
         Xh = ((((Eq & Pv) + Pv) ^ Pv) | Eq) & pmask
         Ph = (Mv | ~(Xh | Pv)) & pmask
@@ -84,7 +90,7 @@ def _packed_distances(pairs):
         Ph = ((Ph << 1) & pmask) | bit0
         Mh = (Mh << 1) & pmask
         Pv = (Mh | ~(Xv | Ph)) & pmask
-        Mv = (Ph & Xv) & pmask
+        Mv = Ph & Xv
         # Freeze slots that just finished: zero their fields so they stay
         # fixed (Eq=0, Pv=0, Mv=0 is a fixed point).
         done = finish_map.get(step + 1)
@@ -241,8 +247,8 @@ def _solve_bytes(data):
                 answers[pos] = _single_distance(x, y)
         small = [(pos, pair) for pos, pair in zip(pending_pos, pending)
                  if len(pair[0]) <= PACK_MAX_W]
-        small.sort(key=lambda sp: -len(sp[1][0]))
         small.sort(key=lambda sp: -len(sp[1][1]))
+        small.sort(key=lambda sp: -len(sp[1][0]))
         for start in range(0, len(small), BATCH):
             chunk = small[start:start + BATCH]
             for (pos, _pair), d in zip(chunk, _packed_distances([p for _pos, p in chunk])):
