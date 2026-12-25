@@ -132,7 +132,8 @@ def _single_distance(x, y):
     eq = [0] * 26
     for pos, c in enumerate(x):
         eq[c - 97] |= 1 << pos
-    Pv = (1 << n) - 1
+    mask = (1 << n) - 1
+    Pv = mask
     Mv = 0
     score = n
     topbit = 1 << (n - 1)
@@ -147,10 +148,10 @@ def _single_distance(x, y):
             score += 1
         if Mh & topbit:
             score -= 1
-        Ph = (Ph << 1) | 1
-        Mh <<= 1
-        Pv = Mh | ~(Xv | Ph)
-        Mv = Ph & Xv
+        Ph = ((Ph << 1) | 1) & mask
+        Mh = (Mh << 1) & mask
+        Pv = (Mh | ~(Xv | Ph)) & mask
+        Mv = (Ph & Xv) & mask
     return score
 
 
