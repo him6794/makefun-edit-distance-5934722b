@@ -57,6 +57,7 @@ def _packed_distances(pairs):
 
     scores = [len(pairs[idx][0]) for idx in order]
     toppos = [s * F + len(pairs[idx][0]) - 1 for s, idx in enumerate(order)]
+    topbits = [1 << p for p in toppos]
     Pv = init_pv
     Mv = init_mv
     max_text = len(pairs[order[0]][1]) if order else 0
@@ -77,7 +78,7 @@ def _packed_distances(pairs):
         Mh = Pv & Xh
         # Score update from top bits of each alive field.
         for s in active:
-            tb = 1 << toppos[s]
+            tb = topbits[s]
             if Ph & tb: scores[s] += 1
             if Mh & tb: scores[s] -= 1
         Ph = ((Ph << 1) & pmask) | bit0
