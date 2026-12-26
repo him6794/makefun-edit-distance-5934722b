@@ -86,7 +86,7 @@ def _packed_distances(pairs):
         for s in active:
             tb = topbits[s]
             if Ph & tb: scores[s] += 1
-            if Mh & tb: scores[s] -= 1
+            elif Mh & tb: scores[s] -= 1
         Ph = ((Ph << 1) & pmask) | bit0
         Mh = (Mh << 1) & pmask
         Pv = (Mh | ~(Xv | Ph)) & pmask
