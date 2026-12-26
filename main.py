@@ -76,19 +76,19 @@ def _packed_distances(pairs):
         for step in range(len(codes_s)):
             eq_steps[step] |= masks_s[codes_s[step]]
     active = list(range(k))
+    active_pairs = [(s, topbits[s]) for s in active]
     for step in range(max_text):
         Eq = eq_steps[step]
         Xv = Eq | Mv
-        Xh = ((((Eq & Pv) + Pv) ^ Pv) | Eq) & pmask
+        Xh = ((((Eq & Pv) + Pv) ^ Pv) | Eq)
         Ph = (Mv | ~(Xh | Pv)) & pmask
         Mh = Pv & Xh
         # Score update from top bits of each alive field.
-        for s in active:
-            tb = topbits[s]
+        for s, tb in active_pairs:
             if Ph & tb: scores[s] += 1
             elif Mh & tb: scores[s] -= 1
-        Ph = ((Ph << 1) & pmask) | bit0
-        Mh = (Mh << 1) & pmask
+        Ph = (Ph << 1) | bit0
+        Mh = Mh << 1
         Pv = (Mh | ~(Xv | Ph)) & pmask
         Mv = Ph & Xv
         # Freeze slots that just finished: zero their fields so they stay
@@ -101,6 +101,7 @@ def _packed_distances(pairs):
                 Mv &= ~field
             done_set = set(done)
             active = [s for s in active if s not in done_set]
+            active_pairs = [(s, topbits[s]) for s in active]
             if not active:
                 break
     for s, idx in enumerate(order):
