@@ -219,9 +219,7 @@ def _solve_bytes(data):
                 continue
             # Trim + substring check inline; collect the rest for packing.
             na, nb = len(a), len(b)
-            lo = 0
-            while lo < na and lo < nb and a[lo] == b[lo]:
-                lo += 1
+            lo = len(os.path.commonprefix([a, b]))
             ha, hb = na, nb
             while ha > lo and hb > lo and a[ha - 1] == b[hb - 1]:
                 ha -= 1
