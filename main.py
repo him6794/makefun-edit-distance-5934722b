@@ -62,7 +62,6 @@ def _packed_distances(pairs):
     Mv = init_mv
     max_text = len(pairs[order[0]][1]) if order else 0
     texts = [pairs[idx][1] for idx in order]
-    codes = [[c - 97 for c in t] for t in texts]
     finished_at = [len(t) for t in texts]
     finish_map = {}
     for s, flen in enumerate(finished_at):
@@ -72,9 +71,8 @@ def _packed_distances(pairs):
     eq_steps = [0] * max_text
     for s in range(k):
         masks_s = eq_masks[s]
-        codes_s = codes[s]
-        for step in range(len(codes_s)):
-            eq_steps[step] |= masks_s[codes_s[step]]
+        for step, c in enumerate(texts[s]):
+            eq_steps[step] |= masks_s[c - 97]
     active = list(range(k))
     active_pairs = [(s, topbits[s]) for s in active]
     for step in range(max_text):
