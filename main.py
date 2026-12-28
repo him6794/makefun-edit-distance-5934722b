@@ -69,10 +69,11 @@ def _packed_distances(pairs):
     # Precompute the combined Eq mask for every step once (all slots;
     # frozen fields are a fixed point, so stale Eq bits are harmless).
     eq_steps = [0] * max_text
+    _cidx = [c - 97 for c in range(256)]
     for s in range(k):
         masks_s = eq_masks[s]
         for step, c in enumerate(texts[s]):
-            eq_steps[step] |= masks_s[c - 97]
+            eq_steps[step] |= masks_s[_cidx[c]]
     field_masks = [((1 << W) - 1) << (s * F) for s in range(k)]
     active = list(range(k))
     active_pairs = [(s, topbits[s]) for s in active]
