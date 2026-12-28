@@ -73,6 +73,7 @@ def _packed_distances(pairs):
         masks_s = eq_masks[s]
         for step, c in enumerate(texts[s]):
             eq_steps[step] |= masks_s[c - 97]
+    field_masks = [((1 << W) - 1) << (s * F) for s in range(k)]
     active = list(range(k))
     active_pairs = [(s, topbits[s]) for s in active]
     for step in range(max_text):
@@ -94,7 +95,7 @@ def _packed_distances(pairs):
         done = finish_map.get(step + 1)
         if done:
             for s in done:
-                field = ((1 << W) - 1) << (s * F)
+                field = field_masks[s]
                 Pv &= ~field
                 Mv &= ~field
             done_set = set(done)
